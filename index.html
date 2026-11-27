@@ -26,6 +26,23 @@
   </div>
   <div id="warn"></div>
   <script>
+    // Pointer lock can be refused by the browser (e.g. re-locking right after Esc, unfocused tab).
+    // Chrome rejects the returned promise; Unity's loader would treat that as a fatal error and alert().
+    (function () {
+      var orig = HTMLElement.prototype.requestPointerLock;
+      if (!orig) return;
+      HTMLElement.prototype.requestPointerLock = function (opts) {
+        try {
+          var p = orig.call(this, opts);
+          if (p && typeof p.catch === "function") p.catch(function (e) { console.warn("Pointer lock refused:", e && e.message); });
+          return p;
+        } catch (e) { console.warn("Pointer lock refused:", e && e.message); }
+      };
+      window.addEventListener("unhandledrejection", function (ev) {
+        var m = ev.reason && (ev.reason.message || String(ev.reason));
+        if (m && /pointer ?lock/i.test(m)) { ev.preventDefault(); ev.stopImmediatePropagation(); console.warn("Ignored:", m); }
+      });
+    })();
     var buildUrl = "Build";
     var config = {
       dataUrl: buildUrl + "/WebGL.data.unityweb",
@@ -42,7 +59,8 @@
       },
     };
     config.matchWebGLToCanvasSize = true;
-    config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    // Retina at full DPR is 7M pixels of transparent fire and water: cap it (quality ↔ 60 fps trade-off, see DECISIONS)
+    config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 1.25);
     var canvas = document.getElementById("unity-canvas");
     var script = document.createElement("script");
     script.src = buildUrl + "/WebGL.loader.js";
