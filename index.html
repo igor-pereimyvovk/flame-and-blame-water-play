@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>Flame and Blame: Water as a System</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #1b1410; overflow: hidden; font-family: "Trebuchet MS", system-ui, sans-serif; color: #ffe9cc; }
+    #unity-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; background: #1b1410; display: block; outline: none; }
+    #loader { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: radial-gradient(circle at 50% 40%, #4a2410 0%, #1b1410 70%); transition: opacity .4s; }
+    #loader h1 { margin: 0; font-size: clamp(26px, 5vw, 54px); letter-spacing: 1px; text-shadow: 0 3px 0 #7a2c00; }
+    #loader h1 span { color: #4fc3ff; }
+    #loader p { margin: 0; opacity: .8; }
+    #bar { width: min(420px, 80vw); height: 14px; border-radius: 7px; background: #3a2418; overflow: hidden; box-shadow: inset 0 2px 4px #0008; }
+    #fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff8a1f, #ffd23f); transition: width .2s; }
+    #warn { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); padding: 8px 14px; background: #8a1e00; border-radius: 8px; display: none; }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="loader">
+    <h1>Flame and Blame: <span>Water</span></h1>
+    <p>The water saves the house and ruins everything else.</p>
+    <div id="bar"><div id="fill"></div></div>
+    <p id="pct">Loading…</p>
+  </div>
+  <div id="warn"></div>
+  <script>
+    var buildUrl = "Build";
+    var config = {
+      dataUrl: buildUrl + "/WebGL.data.unityweb",
+      frameworkUrl: buildUrl + "/WebGL.framework.js.unityweb",
+      codeUrl: buildUrl + "/WebGL.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "FlameBlameContest",
+      productName: "Flame and Blame: Water as a System",
+      productVersion: "0.1.0",
+      showBanner: function (msg, type) {
+        var w = document.getElementById("warn");
+        w.textContent = msg; w.style.display = "block";
+        if (type !== "error") setTimeout(function () { w.style.display = "none"; }, 5000);
+      },
+    };
+    config.matchWebGLToCanvasSize = true;
+    config.devicePixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    var canvas = document.getElementById("unity-canvas");
+    var script = document.createElement("script");
+    script.src = buildUrl + "/WebGL.loader.js";
+    script.onload = function () {
+      createUnityInstance(canvas, config, function (p) {
+        document.getElementById("fill").style.width = (100 * p) + "%";
+        document.getElementById("pct").textContent = Math.round(100 * p) + "%";
+      }).then(function (instance) {
+        window.unityInstance = instance;
+        var l = document.getElementById("loader");
+        l.style.opacity = 0; setTimeout(function () { l.remove(); }, 450);
+        canvas.focus();
+      }).catch(function (m) { config.showBanner(m, "error"); });
+    };
+    document.body.appendChild(script);
+    canvas.addEventListener("click", function () { canvas.focus(); });
+  </script>
+</body>
+</html>
